@@ -47,27 +47,37 @@ const safeJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))
 const profile=Object.assign({name:'Player',elo:200,avatar:'♘',board_theme:'Classic Green'},safeJSON('chess-assistant-profile',{}));
 const defaultAch={unlocked:[],moves:0,coach_stages:0,stats:{captures:0,checks:0,castles:0,pawn_moves:0,knight_moves:0,bishop_moves:0,rook_moves:0,queen_moves:0,king_moves:0,promotions:0,wins:0,games:0,draws:0,accurate:0,en_passant:0,long_games:0,bot_games:0,gpt_games:0,piece_types:[]}};
 const ach=Object.assign({},defaultAch,safeJSON('chess-assistant-achievements',{}));ach.unlocked=ach.unlocked||[];ach.stats=Object.assign({},defaultAch.stats,ach.stats||{});
-let game=new Chess(),mode='assistant',difficulty='MEDIUM',selected=null,legal=[],flipped=false,lastMove=null,lastMoveRating=null,ratedMove=null,arrows=[],analysisMoves=[],analysisFen=null,busy=false,engineWorker=null,engineReady=false,engineQueue=[],engineWait=null,botProfile=null,coachStage=0,coachCurrent=0,gptTypingTimer=null,modeGameStarted=false,gameFinished=false,agreedDraw=false,coachPaused=false;
+let game=new Chess(),mode='assistant',difficulty='MEDIUM',selected=null,legal=[],flipped=false,lastMove=null,lastMoveRating=null,ratedMove=null,ratedPiece=null,ratingRequestId=0,arrows=[],analysisMoves=[],analysisFen=null,busy=false,engineWorker=null,engineReady=false,engineQueue=[],engineWait=null,botProfile=null,coachStage=0,coachCurrent=0,gptTypingTimer=null,modeGameStarted=false,gameFinished=false,agreedDraw=false,coachPaused=false;
 const PIECE_NAMES={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
-const SVG_NS='http://www.w3.org/2000/svg';
-const PIECE_SHAPES={
-  k:[['path','M46 9 H54 V21 H66 V29 H54 V40 H46 V29 H34 V21 H46 Z'],['path','M38 46 Q50 38 62 46 L67 73 H33 Z'],['path','M29 77 H71 L76 88 Q50 94 24 88 Z']],
-  q:[['circle','',25,27,5],['circle','',50,15,5],['circle','',75,27,5],['path','M29 37 L25 31 L42 42 L50 25 L58 42 L75 31 L71 37 L65 73 H35 Z'],['path','M29 77 H71 L76 88 Q50 94 24 88 Z']],
-  r:[['path','M25 17 H38 V28 H45 V17 H55 V28 H62 V17 H75 V41 H68 V74 H32 V41 H25 Z'],['path','M28 78 H72 L76 88 Q50 94 24 88 Z']],
-  b:[['path','M50 13 C63 22 68 35 62 49 C59 57 54 62 53 70 H68 V78 H32 V70 H47 C46 61 40 56 37 48 C31 34 37 20 50 13 Z'],['path','M43 28 L57 47','none'],['path','M28 82 H72 L76 90 Q50 95 24 90 Z']],
-  n:[['path','M25 79 L27 65 Q30 53 43 44 L38 30 Q45 15 61 22 L77 40 L68 49 L75 63 L72 79 Z'],['circle','',57,34,3],['path','M25 83 H75 L78 90 H22 Z']],
-  p:[['circle','',50,23,10],['path','M39 38 C35 46 38 53 45 58 L31 78 H69 L55 58 C62 53 65 46 61 38 Z'],['path','M28 82 H72 L76 90 Q50 95 24 90 Z']]
-};
+// Original Chess Assistant piece silhouettes: use the filled chess glyphs,
+// then colour them white or dark instead of switching to outlined glyphs.
+const PIECE_GLYPHS={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 function makePieceVisual(color,type,extraClass='piece'){
-  const svg=document.createElementNS(SVG_NS,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-hidden','true');svg.classList.add(extraClass,'piece-svg');
-  const fill=color==='w'?'#ffffff':'#17191f',stroke=color==='w'?'#263445':'#f0f3f7';
-  for(const item of PIECE_SHAPES[type]||PIECE_SHAPES.p){
-    const [tag,d,cx,cy,r]=item;const el=document.createElementNS(SVG_NS,tag);
-    if(tag==='circle'){el.setAttribute('cx',cx);el.setAttribute('cy',cy);el.setAttribute('r',r)}else el.setAttribute('d',d);
-    el.setAttribute('fill',tag==='path'&&item[2]==='none'?'none':fill);el.setAttribute('stroke',stroke);el.setAttribute('stroke-width',color==='w'?'3.5':'2.8');el.setAttribute('stroke-linejoin','round');el.setAttribute('stroke-linecap','round');
-    svg.append(el);
-  }
-  return svg;
+  const span=document.createElement('span');
+  span.className=`${extraClass} ${color==='w'?'piece-white':'piece-black'}`;
+  span.textContent=PIECE_GLYPHS[type]||PIECE_GLYPHS.p;
+  span.setAttribute('aria-hidden','true');
+  return span;
+}
+function makeRatingBadge(rating){
+  const grade=rating?.grade||'UNRATED';
+  const icons={
+    EXCELLENT:'<path d="M12 2.8l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/>',
+    GREAT:'<path d="m4.5 12.5 4.7 4.4L19.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    GOOD:'<circle cx="12" cy="12" r="4.2" fill="currentColor"/>',
+    BAD:'<path d="M12 4.5v9" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="12" cy="18" r="1.6" fill="currentColor"/>',
+    BLUNDER:'<path d="m6.5 6.5 11 11m0-11-11 11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
+    PENDING:'<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="30 16"/>',
+    UNRATED:'<path d="M9 9a3.1 3.1 0 1 1 5.4 2.1c-1.3 1.1-2.4 1.6-2.4 3.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.2" fill="currentColor"/>'
+  };
+  const badge=document.createElement('span');
+  badge.className=`move-rating-badge rating-${grade.toLowerCase()}`;
+  const labels={EXCELLENT:'Excellent move',GREAT:'Great move',GOOD:'Good move',BAD:'Bad move',BLUNDER:'Blunder',PENDING:'Move is being rated',UNRATED:'Stockfish rating unavailable'};
+  const detail=rating?.loss==null?'':` · ${rating.loss} centipawn loss`;
+  badge.title=(labels[grade]||'Move rating')+detail;
+  badge.setAttribute('role','img');badge.setAttribute('aria-label',badge.title);
+  badge.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[grade]||icons.UNRATED}</svg>`;
+  return badge;
 }
 function save(){localStorage.setItem('chess-assistant-profile',JSON.stringify(profile));localStorage.setItem('chess-assistant-achievements',JSON.stringify(ach));}
 function toast(msg){const el=document.createElement('div');el.className='toast';el.textContent=msg;$('toastArea').append(el);setTimeout(()=>el.remove(),3600)}
@@ -91,7 +101,7 @@ function render(){
   const moves=game.history({verbose:true});const previous=moves[moves.length-1];lastMove=previous?{from:previous.from,to:previous.to}:null;
   rows.forEach((rank,ri)=>files.forEach((file,fi)=>{const sq=file+rank,piece=game.get(sq),el=document.createElement('button');el.className='square '+((ri+fi)%2===0?'light':'dark');el.dataset.square=sq;el.type='button';el.setAttribute('role','gridcell');
     if(piece)el.classList.add(piece.color==='w'?'white-piece':'black-piece');if(selected===sq)el.classList.add('selected');if(legal.includes(sq))el.classList.add(piece?'capture':'legal');if(lastMove&&(sq===lastMove.from||sq===lastMove.to))el.classList.add('last-move');
-    if(piece){el.append(makePieceVisual(piece.color,piece.type));el.setAttribute('aria-label',`${piece.color==='w'?'White':'Black'} ${PIECE_NAMES[piece.type]} on ${sq}`);el.draggable=!busy&&(mode==='assistant'||game.turn()==='w');el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',sq);});}if(lastMoveRating&&ratedMove&&sq===ratedMove.to){const badge=document.createElement('span');badge.className='move-rating-badge rating-'+lastMoveRating.grade.toLowerCase();badge.textContent=({EXCELLENT:'★',GREAT:'✓',GOOD:'•',BAD:'!',BLUNDER:'×'})[lastMoveRating.grade]||'•';badge.title=lastMoveRating.grade+' · '+lastMoveRating.loss+' cp evaluation loss';badge.setAttribute('aria-label',badge.title);el.append(badge);}
+    if(piece){el.append(makePieceVisual(piece.color,piece.type));el.setAttribute('aria-label',`${piece.color==='w'?'White':'Black'} ${PIECE_NAMES[piece.type]} on ${sq}`);el.draggable=!busy&&(mode==='assistant'||game.turn()==='w');el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',sq);});}if(lastMoveRating&&ratedMove&&sq===ratedMove.to&&piece&&ratedPiece&&piece.color===ratedPiece.color&&piece.type===ratedPiece.type){el.append(makeRatingBadge(lastMoveRating));}
     el.addEventListener('click',()=>tapSquare(sq));el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(from)makeMove(from,sq)});el.addEventListener('contextmenu',e=>{e.preventDefault();showLegalArrows(sq)});
     if(fi===0){const c=document.createElement('span');c.className='coord rank';c.textContent=rank;el.append(c)}if(ri===7){const c=document.createElement('span');c.className='coord file';c.textContent=file.toUpperCase();el.append(c)}
     board.append(el);
@@ -105,18 +115,37 @@ function coords(square){const file=square.charCodeAt(0)-97,rank=Number(square[1]
 function drawGhostMoves(){if(!analysisMoves.length||analysisFen!==game.fen())return;analysisMoves.slice(0,3).forEach((m,i)=>{const el=document.querySelector(`[data-square="${m.to}"]`);if(!el)return;const p=game.get(m.from);if(!p)return;const ghost=makePieceVisual(p.color,p.type,'ghost-piece');ghost.style.opacity=[.8,.44,.28][i];el.append(ghost)})}
 function tapSquare(sq){if(busy||game.isGameOver()||(mode==='coach'&&coachPaused))return;if((mode==='bot'||mode==='gpt')&&game.turn()!=='w')return;const p=game.get(sq);if(selected&&legal.includes(sq)){makeMove(selected,sq);return}if(p&&p.color===game.turn()){selected=sq;legal=game.moves({square:sq,verbose:true}).map(m=>m.to)}else{selected=null;legal=[]}render()}
 function showLegalArrows(sq){const p=game.get(sq);if(!p||p.color!==game.turn()){return}const old=arrows.some(a=>a.from===sq);arrows=old?arrows.filter(a=>a.from!==sq):[...arrows,...game.moves({square:sq,verbose:true}).map(m=>({from:sq,to:m.to}))];selected=sq;legal=game.moves({square:sq,verbose:true}).map(m=>m.to);render()}
-function makeMove(from,to){if(busy||game.isGameOver()||(mode==='coach'&&coachPaused))return;if((mode==='bot'||mode==='gpt')&&game.turn()!=='w')return;const beforeFen=game.fen(),piece=game.get(from),target=game.get(to);let result;try{result=game.move({from,to,promotion:'q'})}catch{return}if(!result){selected=null;legal=[];render();return}const afterFen=game.fen();
-  selected=null;legal=[];arrows=[];analysisMoves=[];analysisFen=null;if(mode!=='coach'){lastMoveRating=null;ratedMove=null;}
+function makeMove(from,to){
+  if(busy||game.isGameOver()||(mode==='coach'&&coachPaused))return;
+  if((mode==='bot'||mode==='gpt')&&game.turn()!=='w')return;
+  const beforeFen=game.fen(),piece=game.get(from),target=game.get(to);
+  let result;
+  try{result=game.move({from,to,promotion:'q'})}catch{return}
+  if(!result){selected=null;legal=[];render();return}
+  const afterFen=game.fen();
+  selected=null;legal=[];arrows=[];analysisMoves=[];analysisFen=null;
+  if(mode!=='coach'){lastMoveRating=null;ratedMove=null;ratedPiece=null;}
   if(mode==='coach'){handleCoachMove(result);return}
-  registerMove(result,piece,target);writeOutput(`${mode==='assistant'?'ASSISTANT MODE':'YOUR MOVE'}\n\n${result.from.toUpperCase()}  →  ${result.to.toUpperCase()}\nNotation: ${result.san}\n\n${result.captured?'Capture made. ':''}${game.isCheck()?'Check! ':''}${game.isGameOver()?'Game finished.':'Position updated.'}`);
+  registerMove(result,piece,target);
+  writeOutput(`${mode==='assistant'?'ASSISTANT MODE':'YOUR MOVE'}\n\n${result.from.toUpperCase()}  →  ${result.to.toUpperCase()}\nNotation: ${result.san}\n\n${result.captured?'Capture made. ':''}${game.isCheck()?'Check! ':''}${game.isGameOver()?'Game finished.':'Position updated.'}`);
   if(mode==='gpt')gptSay(GPT_TAUNTS[Math.floor(Math.random()*GPT_TAUNTS.length)]);
-  render();if((mode==='bot'||mode==='gpt')&&!game.isGameOver()){ratedMove={from,to};startMoveRating(beforeFen,afterFen,result)}if(game.isGameOver()){finishGame();return}if((mode==='bot'||mode==='gpt')&&game.turn()==='b'){render();setTimeout(()=>{if(!gameFinished&&!game.isGameOver())mode==='gpt'?gptMove():botMove()},250)}
+  const shouldRate=(mode==='bot'||mode==='gpt');
+  if(shouldRate){
+    ratedMove={from,to};
+    const moved=game.get(to);
+    ratedPiece=moved?{color:moved.color,type:moved.type}:null;
+    lastMoveRating={grade:'PENDING',loss:null};
+  }
+  render();
+  if(shouldRate)startMoveRating(beforeFen,afterFen,result);
+  if(game.isGameOver()){finishGame();return}
+  if(shouldRate&&game.turn()==='b'){render();setTimeout(()=>{if(!gameFinished&&!game.isGameOver())mode==='gpt'?gptMove():botMove()},250)}
 }
 function registerMove(move,piece,target){ach.moves=(Number(ach.moves)||0)+1;const s=ach.stats;s.captures+=(move.captured?1:0);s.castles+=(move.flags.includes('k')||move.flags.includes('q')?1:0);if(piece.type==='p')s.pawn_moves++;else if(piece.type==='n')s.knight_moves++;else if(piece.type==='b')s.bishop_moves++;else if(piece.type==='r')s.rook_moves++;else if(piece.type==='q')s.queen_moves++;else if(piece.type==='k')s.king_moves++;if(move.promotion)s.promotions++;if(move.flags.includes('e'))s.en_passant++;if(game.isCheck())s.checks++;unlock('first_move');if(move.captured)unlock('capture');if(move.flags.includes('k')||move.flags.includes('q'))unlock('castle');if(game.isCheck())unlock('check');if(move.promotion)unlock('promotion');if(move.flags.includes('e'))unlock('en_passant');evaluateAchievements();save();}
 function unlock(key){if(ach.unlocked.includes(key))return;ach.unlocked.push(key);save();const item=ACHIEVEMENTS.find(a=>a[0]===key);if(item){toast(`🏆 Achievement unlocked: ${item[1]}`);}}
 function evaluateAchievements(){const s=ach.stats,values={moves_25:['moves',25],moves_50:['moves',50],moves_100:['moves',100],moves_250:['moves',250],moves_500:['moves',500],captures_3:['captures',3],captures_5:['captures',5],captures_10:['captures',10],captures_20:['captures',20],captures_50:['captures',50],checks_3:['checks',3],checks_5:['checks',5],checks_10:['checks',10],checks_25:['checks',25],castles_2:['castles',2],castles_5:['castles',5],pawn_moves_10:['pawn_moves',10],pawn_moves_25:['pawn_moves',25],pawn_moves_50:['pawn_moves',50],knight_moves_10:['knight_moves',10],knight_moves_25:['knight_moves',25],bishop_moves_10:['bishop_moves',10],bishop_moves_25:['bishop_moves',25],rook_moves_10:['rook_moves',10],rook_moves_25:['rook_moves',25],queen_moves_5:['queen_moves',5],queen_moves_15:['queen_moves',15],king_moves_10:['king_moves',10],king_moves_25:['king_moves',25],promotions_2:['promotions',2],promotions_5:['promotions',5],coach_1:['coach_stages',1],coach_10:['coach_stages',10],coach_15:['coach_stages',15],coach_20:['coach_stages',20],wins_2:['wins',2],wins_5:['wins',5],wins_10:['wins',10],games_5:['games',5],games_10:['games',10],games_25:['games',25],games_50:['games',50],draws_1:['draws',1],draws_5:['draws',5],accurate_5:['accurate',5],accurate_20:['accurate',20],en_passant_2:['en_passant',2],long_games_10:['long_games',10],games_bot_3:['bot_games',3],games_gpt_3:['gpt_games',3]};for(const [key,[stat,target]] of Object.entries(values)){const current=stat==='coach_stages'?ach.coach_stages:s[stat]||0;if(current>=target)unlock(key)}if(ach.moves>=10)unlock('ten_moves')}
 function renderMoveList(){const hist=game.history({verbose:true});if(!hist.length){if(mode!=='coach'&&mode!=='gpt')$('outputPanel').dataset.moves='';return}const last=hist.slice(-10);$('outputPanel').dataset.moves=last.map((m,i)=>`${Math.max(1,hist.length-last.length+i+1)}. ${m.san}`).join('   ')}
-function newGame(){clearTimeout(gptTypingTimer);$('coachPanel').classList.remove('talking');$('gptCharacter').classList.remove('talking');busy=false;game=new Chess();selected=null;legal=[];arrows=[];analysisMoves=[];analysisFen=null;lastMoveRating=null;ratedMove=null;gameFinished=false;agreedDraw=false;coachPaused=false;if(mode==='coach'){coachStage=0;showCoachStage()}else{botProfile=opponentFor(mode);refreshProfiles();if(mode==='assistant')writeOutput('♟  ASSISTANT MODE\n\nYour personal chess analysis desk. Play both sides, explore ideas and test variations.\n\n• Explore positions and compare ideas with Stockfish.\n• Analyze Position reveals Stockfish’s top 3 candidate moves.\n• Right-click a piece to inspect legal destinations.\n\nThere is no opponent here — experiment freely.');else if(mode==='bot')writeOutput(`♟  PLAY VS BOT\n\nYou are White. Stockfish is Black. Make your move and the engine will reply automatically.\n\nOPPONENT LEVEL · ${difficulty}\nYour profile ELO changes after a completed Bot game.\n\nTip: develop your pieces, control the centre and keep your king safe.`);else{writeOutput(`✦  PLAY VS GPT · CHAOS MODE\n\nA playful, unpredictable opponent. You play White; GPT plays Black.\n\n• GPT follows legal chess movement.\n• GPT can only win by checkmate — it can never capture your king.\n• Your profile ELO is not affected in this mode.\n\nCHAOS LEVEL · ${difficulty}\nExpect surprises. Stay alert.`);gptSay('Make your move. I dare you.')}}refreshProfiles();render();updateMainActionLabel()}
+function newGame(){ratingRequestId++;clearTimeout(gptTypingTimer);$('coachPanel').classList.remove('talking');$('gptCharacter').classList.remove('talking');busy=false;game=new Chess();selected=null;legal=[];arrows=[];analysisMoves=[];analysisFen=null;lastMoveRating=null;ratedMove=null;ratedPiece=null;gameFinished=false;agreedDraw=false;coachPaused=false;if(mode==='coach'){coachStage=0;showCoachStage()}else{botProfile=opponentFor(mode);refreshProfiles();if(mode==='assistant')writeOutput('♟  ASSISTANT MODE\n\nYour personal chess analysis desk. Play both sides, explore ideas and test variations.\n\n• Explore positions and compare ideas with Stockfish.\n• Analyze Position reveals Stockfish’s top 3 candidate moves.\n• Right-click a piece to inspect legal destinations.\n\nThere is no opponent here — experiment freely.');else if(mode==='bot')writeOutput(`♟  PLAY VS BOT\n\nYou are White. Stockfish is Black. Make your move and the engine will reply automatically.\n\nOPPONENT LEVEL · ${difficulty}\nYour profile ELO changes after a completed Bot game.\n\nTip: develop your pieces, control the centre and keep your king safe.`);else{writeOutput(`✦  PLAY VS GPT · CHAOS MODE\n\nA playful, unpredictable opponent. You play White; GPT plays Black.\n\n• GPT follows legal chess movement.\n• GPT can only win by checkmate — it can never capture your king.\n• Your profile ELO is not affected in this mode.\n\nCHAOS LEVEL · ${difficulty}\nExpect surprises. Stay alert.`);gptSay('Make your move. I dare you.')}}refreshProfiles();render();updateMainActionLabel()}
 function updateMainActionLabel(){
   const button=$('newGame');
   if(mode==='bot'||mode==='gpt')button.textContent=gameFinished?'NEW GAME':'OFFER DRAW';
@@ -151,10 +180,9 @@ function gameOutcome(){if(agreedDraw)return'draw';if(game.isCheckmate())return g
 function finishGame(){if(gameFinished)return;gameFinished=true;const outcome=gameOutcome();ach.stats.games++;if(mode==='bot')ach.stats.bot_games++;if(mode==='gpt')ach.stats.gpt_games++;if(outcome==='draw')ach.stats.draws++;else if(outcome==='white'){ach.stats.wins++;if(mode==='bot')unlock('bot_win');if(mode==='gpt')unlock('gpt_win')};if(game.history().length>=60)ach.stats.long_games++;if(mode==='bot'){updateElo(outcome==='white'?1:outcome==='draw'?.5:0)}evaluateAchievements();save();$('gameOverIcon').textContent=outcome==='white'?'🏆':outcome==='draw'?'🤝':'♛';$('gameOverTitle').textContent=agreedDraw?'DRAW ACCEPTED':outcome==='white'?'YOU WIN':outcome==='draw'?'DRAW':'GAME OVER';$('gameOverText').textContent=agreedDraw?(mode==='bot'?'The Bot accepted your draw offer. The game is officially a draw.': 'The draw was agreed.') : game.isCheckmate()?(outcome==='white'?'Checkmate! You won the game.':'Checkmate. The opponent won this game.'):'The game ended in a draw.';$('gameOverDialog').showModal();updateMainActionLabel();}
 function updateElo(score){const player=Number(profile.elo)||200,opp=Number(botProfile?.elo)||200,expected=1/(1+10**((opp-player)/400)),change=Math.round(24*(score-expected));profile.elo=Math.max(100,Math.min(3000,player+change));save();refreshProfiles();toast(`ELO ${player} → ${profile.elo} (${change>=0?'+':''}${change})`)}
 function startMoveRating(beforeFen,afterFen,move){
-  // Use a separate Stockfish worker so move feedback never interrupts the bot or analysis worker.
-  const worker=new Worker('./stockfish-worker.js');
-  let phase='uci',beforeScore=null,lastScore=null,bestBefore='—',finished=false;
-  const timeout=setTimeout(()=>finish(null),12000);
+  const requestId=++ratingRequestId;
+  let worker=null,phase='uci',beforeScore=null,lastScore=null,bestBefore='—',finished=false;
+  const timeout=setTimeout(()=>finish(null),18000);
   function scoreFromInfo(line){
     const cp=line.match(/\bscore cp (-?\d+)/);
     if(cp)return Number(cp[1]);
@@ -163,32 +191,53 @@ function startMoveRating(beforeFen,afterFen,move){
     return null;
   }
   function finish(rating){
-    if(finished)return;finished=true;clearTimeout(timeout);try{worker.terminate()}catch{}
-    if(!rating)return;
-    lastMoveRating=rating;ratedMove={from:move.from,to:move.to};
-    if(rating.grade==='GREAT'||rating.grade==='EXCELLENT'){ach.stats.accurate=(Number(ach.stats.accurate)||0)+1;evaluateAchievements();save()}
+    if(finished)return;
+    finished=true;clearTimeout(timeout);
+    try{worker?.terminate()}catch{}
+    if(requestId!==ratingRequestId)return;
+    const finalRating=rating||{grade:'UNRATED',loss:null,detail:'Stockfish did not return an evaluation for this move.',bestMove:'Unavailable'};
+    lastMoveRating=finalRating;
+    if(rating&&(rating.grade==='GREAT'||rating.grade==='EXCELLENT')){
+      ach.stats.accurate=(Number(ach.stats.accurate)||0)+1;evaluateAchievements();save();
+    }
     render();
-    toast(`${rating.grade} MOVE · ${rating.loss} cp loss`);
-    writeOutput(`YOUR MOVE · ${rating.grade}\n\n${move.from.toUpperCase()} → ${move.to.toUpperCase()}\n${rating.detail}\n\nEvaluation loss: ${rating.loss} cp\nStockfish best move: ${rating.bestMove}`);
+    if(rating){
+      toast(`${rating.grade} MOVE · ${rating.loss} cp loss`);
+      writeOutput(`YOUR MOVE · ${rating.grade}\n\n${move.from.toUpperCase()} → ${move.to.toUpperCase()}\n${rating.detail}\n\nEvaluation loss: ${rating.loss} cp\nStockfish best move: ${rating.bestMove}`);
+    }else{
+      toast('MOVE RATING UNAVAILABLE');
+      writeOutput(`YOUR MOVE · RATING UNAVAILABLE\n\n${move.from.toUpperCase()} → ${move.to.toUpperCase()}\nStockfish could not provide a reliable evaluation. The question-mark badge marks this move as unrated.`);
+    }
   }
+  try{worker=new Worker('./stockfish-worker.js')}catch{finish(null);return}
   worker.onerror=()=>finish(null);
   worker.onmessage=e=>{
     const line=String(e.data||'');
-    if(line==='uciok'){worker.postMessage('isready');return}
+    if(line==='uciok'){
+      worker.postMessage('setoption name Threads value 1');
+      worker.postMessage('isready');
+      return;
+    }
     if(line==='readyok'){
-      if(phase==='uci'){phase='before';lastScore=null;worker.postMessage('position fen '+beforeFen);worker.postMessage('go movetime 280');}
+      if(phase==='uci'){
+        phase='before';lastScore=null;
+        worker.postMessage('position fen '+beforeFen);
+        worker.postMessage('go movetime 420');
+      }
       return;
     }
     if(line.startsWith('info ')){const sc=scoreFromInfo(line);if(sc!==null)lastScore=sc;return}
     if(line.startsWith('bestmove ')){
       if(phase==='before'){
-        bestBefore=(line.split(/\s+/)[1]||'—');
-        beforeScore=lastScore;
+        bestBefore=(line.split(/\s+/)[1]||'—');beforeScore=lastScore;
         if(beforeScore===null){finish(null);return}
-        phase='after';lastScore=null;worker.postMessage('position fen '+afterFen);worker.postMessage('go movetime 280');
+        phase='after';lastScore=null;
+        worker.postMessage('position fen '+afterFen);
+        worker.postMessage('go movetime 420');
       }else if(phase==='after'){
         if(lastScore===null){finish(null);return}
-        // UCI scores are from the side-to-move. After our move it is the opponent's turn.
+        // Scores are from the side-to-move. After the player's move, flip
+        // Black's score so both positions are measured from the player's POV.
         const afterMoverScore=-lastScore;
         const loss=Math.max(0,Math.round(beforeScore-afterMoverScore));
         let grade,detail;
@@ -201,7 +250,7 @@ function startMoveRating(beforeFen,afterFen,move){
       }
     }
   };
-  worker.postMessage('uci');
+  try{worker.postMessage('uci')}catch{finish(null)}
 }
 function startEngine(){if(engineWorker)return;try{engineWorker=new Worker('./stockfish-worker.js');engineWorker.onmessage=e=>handleEngineLine(String(e.data));engineWorker.onerror=()=>{engineReady=false;toast('Stockfish kon niet laden. Er wordt een lokale fallback gebruikt.');const wait=engineWait;engineWait=null;if(wait?.best)applyFallbackMove();else if(wait?.info){busy=false;render();writeOutput('Stockfish could not complete the analysis. Try again when the engine is available.')}};engineWorker.postMessage('uci')}catch(e){engineWorker=null;}}
 function handleEngineLine(line){if(line==='uciok'){engineWorker.postMessage('isready');return}if(line==='readyok'){engineReady=true;while(engineQueue.length)engineWorker.postMessage(engineQueue.shift());if(engineWait?.ready){const cb=engineWait.ready;engineWait.ready=null;cb()}return}if(line.startsWith('info ')){if(engineWait?.info)engineWait.info(line);return}if(line.startsWith('bestmove ')){if(engineWait?.best){const cb=engineWait.best;engineWait=null;cb(line.split(/\s+/)[1])}}}
