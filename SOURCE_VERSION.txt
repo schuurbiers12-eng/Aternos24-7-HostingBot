@@ -1,1 +1,3 @@
-Built from chess_assistant(20261128-213853).py, saved 2026-11-28. Python source remains desktop-only because it imports tkinter.
+Chess Assistant PWA update
+This update preserves the existing page layout and applies only targeted fixes/additions: filled vector chess pieces, validated coach lessons, draw offers, animated Rook/GPT dialogue, villain GPT character, and 1,600 unique no-repeat bot display names.
+Original interface layout and existing modes/rating/achievements/theme/profile controls retained.

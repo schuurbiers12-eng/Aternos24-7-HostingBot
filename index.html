@@ -59,14 +59,23 @@
       <div class="insights-heading"><b id="insightsTitle">MOVE INSIGHTS</b><span id="insightsTag">STOCKFISH</span></div>
       <div id="outputPanel" class="output-panel" aria-live="polite">Welcome to Chess Assistant.<br><br>Choose a mode on the left.<br><br>ASSISTANT<br>Explore moves and analyze positions.<br><br>PLAY VS BOT<br>Play a normal game against Stockfish.<br><br>PLAY VS GPT<br>A local chaos-style opponent.</div>
       <section id="gptPanel" class="gpt-panel hidden">
-        <div class="gpt-character" aria-label="GPT character">
-          <svg viewBox="0 0 190 190" role="img" aria-label="Friendly mint GPT character">
-            <circle cx="95" cy="92" r="78" fill="#153d3a" stroke="#3d897e" stroke-width="3"/>
-            <g fill="none" stroke="#b8f4e8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M94 31 C119 24 141 44 131 68 C125 83 105 85 94 98 C83 111 63 108 57 91 C49 70 70 56 94 60 C120 64 137 83 130 106 C122 131 97 136 81 121 C64 105 74 84 94 78 C115 72 135 87 132 108 C129 130 108 147 87 135 C67 123 61 98 78 82 C95 66 117 66 130 84 C144 102 132 126 116 135"/>
-            </g><circle cx="85" cy="91" r="5" fill="#08211f"/><circle cx="106" cy="91" r="5" fill="#08211f"/><path d="M88 105 Q96 113 104 105" stroke="#08211f" stroke-width="3" fill="none"/>
+        <div class="gpt-character gpt-villain" id="gptCharacter" aria-label="GPT villain character">
+          <svg viewBox="0 0 190 190" role="img" aria-label="Cartoon villain GPT character">
+            <defs>
+              <radialGradient id="villainAura"><stop offset="0" stop-color="#563078"/><stop offset="1" stop-color="#171026"/></radialGradient>
+              <linearGradient id="villainHood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4e3278"/><stop offset="1" stop-color="#171327"/></linearGradient>
+            </defs>
+            <path d="M45 48 L24 15 L70 34 Q95 18 120 34 L166 13 L145 58" fill="#291a3e" stroke="#b58cff" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="95" cy="96" r="78" fill="url(#villainAura)" stroke="#9d6be8" stroke-width="4"/>
+            <path d="M35 119 Q30 52 95 39 Q160 52 155 119 Q146 165 95 169 Q44 165 35 119Z" fill="url(#villainHood)" stroke="#7753ad" stroke-width="3"/>
+            <path d="M49 78 L83 89 L57 101Z M141 78 L107 89 L133 101Z" fill="#ff526e" stroke="#f7b0c1" stroke-width="2"/>
+            <ellipse cx="68" cy="95" rx="8" ry="5" fill="#fff1f4"/><ellipse cx="122" cy="95" rx="8" ry="5" fill="#fff1f4"/>
+            <path id="gptMouth" d="M63 119 Q95 148 127 119 Q122 151 95 151 Q68 151 63 119Z" fill="#140d22" stroke="#ff6685" stroke-width="3"/>
+            <path d="M78 126 L87 137 L95 126 L103 137 L112 126" fill="#fff1f4" stroke="#ffb5c5" stroke-width="1.5"/>
+            <path d="M48 72 L82 84 M142 72 L108 84" stroke="#25152f" stroke-width="7" stroke-linecap="round"/>
+            <path d="M31 135 Q20 151 43 160 M159 135 Q170 151 147 160" fill="none" stroke="#b58cff" stroke-width="4" stroke-linecap="round"/>
           </svg>
-          <strong>CHATGPT · CHAOS OPPONENT</strong>
+          <strong>GPT · CHAOS VILLAIN</strong>
         </div>
         <div class="dialogue gpt-dialogue"><small id="gptStatus">GPT · READY TO ROAST</small><p id="gptText">Make your move. I dare you.</p></div>
       </section>
@@ -80,7 +89,7 @@
             <path d="M48 74 L42 31 L76 55 M100 55 L135 31 L128 74" fill="#155a8d" stroke="#70bce7" stroke-width="3"/>
             <ellipse cx="65" cy="94" rx="27" ry="31" fill="#fff0d5" stroke="#e9c98e" stroke-width="2"/><ellipse cx="111" cy="94" rx="27" ry="31" fill="#fff0d5" stroke="#e9c98e" stroke-width="2"/>
             <circle cx="66" cy="93" r="14" fill="#e7a83f" stroke="#9c632a" stroke-width="2"/><circle cx="110" cy="93" r="14" fill="#e7a83f" stroke="#9c632a" stroke-width="2"/><circle cx="66" cy="93" r="7" fill="#101a22"/><circle cx="110" cy="93" r="7" fill="#101a22"/><circle cx="61" cy="87" r="3" fill="white"/><circle cx="105" cy="87" r="3" fill="white"/>
-            <path d="M83 112 L96 112 L89 124Z" fill="#f2a93b" stroke="#a86a27" stroke-width="2"/>
+            <path id="rookBeak" class="rook-beak" d="M83 112 L96 112 L89 124Z" fill="#f2a93b" stroke="#a86a27" stroke-width="2"/>
             <ellipse cx="88" cy="150" rx="33" ry="25" fill="#fff0d5" stroke="#fff" stroke-width="2"/><circle cx="88" cy="154" r="10" fill="#e6b94f"/><text x="88" y="158" font-size="11" text-anchor="middle" fill="#263a4d">♟</text>
             <path d="M24 49 L88 24 L153 49 L88 72Z" fill="#101a2d" stroke="#a8d5eb" stroke-width="2"/><path d="M150 49 L157 75" stroke="#e9bc55" stroke-width="3"/><circle cx="157" cy="77" r="4" fill="#f2c45e"/>
           </svg>

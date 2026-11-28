@@ -1,31 +1,23 @@
-CHESS ASSISTANT — WEB/PWA PORT
-================================
-Deze map is de webversie die op basis van de laatste opgeslagen Python/Tkinter-broncode is opgebouwd.
+CHESS ASSISTANT PWA — UPDATE
 
-Wat de port bevat:
-- Vier modi: Assistant, Play vs Bot, Play vs GPT en Coach.
-- Schaken via chess.js met legale zetten, rokade, en passant en promotie.
-- Drag-and-drop en tik/klik bediening; rechtsklik toont legale bestemmingen.
-- Profielnaam, profielicoon, ELO, vijf moeilijkheidsgraden en vijf bordthema's.
-- Random botprofiel; ELO-aanpassing na Bot-partijen.
-- GPT-karakter/chat en een lokale chaos-/tactische tegenstander die volgens de huidige opgeslagen Python-bron legale zetten gebruikt.
-- ROOK-coach met de 6 stukbewegingsoefeningen plus de 14 FEN-puzzels uit de Python-bron.
-- Alle 60 achievement-teksten uit de Python-bron en lokale voortgangsopslag.
-- PWA-manifest en service worker voor iOS en desktop.
-- Stockfish 19 lite single-threaded als browser-worker via jsDelivr; als de engine/CDN niet beschikbaar is, valt de Bot terug op een beperkte lokale zetselectie.
+This update retains the existing Chess Assistant web interface and keeps its existing game modes, move rating system, profile, ELO, themes, Stockfish analysis, coach content, achievements and PWA setup.
 
-Eerlijke beperkingen t.o.v. de desktopcode:
-- Dit is een port/reconstructie van de interface en kernlogica, geen pixel-perfecte Tkinter-kopie.
-- De Python-code gebruikt lokale bestanden chess_profile.json/chess_achievements.json; de PWA bewaart die gegevens in localStorage op het betreffende apparaat. Data synchroniseert niet automatisch tussen pc en iPhone.
-- Move-rating op basis van engine-centipawn-loss en enkele specifieke desktopanimaties zijn nog niet volledig overgezet.
-- GPT-modus in de bijgeleverde laatste Python-bron selecteert legale zetten; de code bevat een methode voor ongewone zetten, maar die wordt in de actuele keuze-functie niet gebruikt.
+Changes in this update:
+- Filled white and black vector chess-piece artwork, drawn in SVG rather than platform-dependent Unicode symbols.
+- Coach-stage setup checks that the target move is legal in the lesson position; lesson progression and wrong-move reset are hardened.
+- Rook now has a beak/talking animation while coach dialogue types.
+- GPT is shown as a cartoon villain and has a mouth/talking animation while dialogue types.
+- Bot mode has 1,600 distinct generated names; bot names are not repeated until all 1,600 have been used on that device.
+- In Bot mode, an offer draw is always accepted (100%) and ends the match as a draw.
+- In GPT mode, an offer draw is always declined (0%); GPT replies with one of several playful villain taunts, including “Are you scared?”.
+- In Coach mode, the same control pauses/resumes the lesson, since there is no opposing player to accept a chess draw.
+- Cache version is bumped so GitHub Pages clients can load this update after deployment.
 
-Publiceren:
-- Upload alle bestanden in deze map naar de hoofdmap van je GitHub Pages-repository.
-- Ga naar Settings > Pages, selecteer main en /(root), Save.
-- Open de live URL in Safari op iPhone > Deel > Zet op beginscherm.
+PUBLISHING:
+Upload every file from this folder to the root of your GitHub Pages repository and commit directly to main. Replace the existing files when GitHub asks. The page layout itself has not been redesigned.
 
-Stockfish:
-- Deze PWA laadt een Stockfish 19.0.1 lite single-threaded WebAssembly worker van jsDelivr.
-- Het betreft de externe, onveranderde Stockfish.js-build (GPL-3.0). De enginebestanden worden niet in deze ZIP gebundeld; internet is nodig om de engine voor de eerste keer te laden.
-- Bron- en pakketinformatie: https://www.npmjs.com/package/stockfish
+NOTES:
+- This is still a browser/PWA port, not a native iOS app or a Python/Tkinter runtime.
+- Stockfish/chess.js dependencies load from jsDelivr; internet is required to load them.
+- Local profile and achievement data are stored on each device separately.
+- Syntax is checked before packaging; test the live game in Safari/Chrome after publishing.
