@@ -1,0 +1,1 @@
+Built from chess_assistant(20261128-213853).py, saved 2026-11-28. Python source remains desktop-only because it imports tkinter.
