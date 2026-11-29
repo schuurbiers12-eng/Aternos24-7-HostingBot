@@ -1,112 +1,132 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14243A"><title>Chess Assistant</title>
-<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css"><link rel="apple-touch-icon" href="icon.svg">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#E8DFC8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Chess Assistant">
+  <title>Chess Assistant</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="app-shell" id="app">
-  <header class="top-header">
-    <div class="brand-mark">♞</div><div class="brand"><div>CHESS ASSISTANT</div><small>YOUR PERSONAL CHESS DESK</small></div>
-    <div class="header-spacer"></div><span class="mode-chip" id="modeChip">ASSISTANT MODE</span>
-    <button class="profile-pill" id="profileOpen"><span id="headerAvatar">♘</span><span id="headerPlayer">Player</span><b>· ELO <span id="headerElo">200</span></b></button>
-  </header>
-  <main class="workspace">
-    <aside class="left-panel panel">
-      <div class="panel-heading"><b>GAME MODES</b><small>Choose how you want to play</small></div>
-      <nav class="mode-list" aria-label="Game modes">
-        <button class="mode-button active" data-mode="assistant"><span>♟</span> ASSISTANT</button>
-        <button class="mode-button" data-mode="bot"><span>⚔</span> PLAY VS BOT</button>
-        <button class="mode-button" data-mode="gpt"><span>✦</span> PLAY VS GPT</button>
-        <button class="mode-button" data-mode="coach"><span>🎓</span> COACH</button>
-        <button class="mode-button" id="achievementsOpen"><span>🏆</span> ACHIEVEMENTS</button>
-      </nav>
-      <div class="separator"></div>
-      <label class="field-label" for="coachTopic">COACH COURSE</label>
-      <select id="coachTopic" class="select-control"></select>
-      <div class="separator"></div>
-      <label class="field-label" for="difficulty">BOT DIFFICULTY</label>
-      <select id="difficulty" class="select-control" disabled>
-        <option>ROOKIE</option><option>EASY</option><option selected>MEDIUM</option><option>HARD</option><option>INSANE</option>
-      </select>
-      <p class="hint" id="difficultyHint">Select a bot mode to enable.</p>
-      <div class="separator"></div>
-      <div class="field-label">QUICK GUIDE</div>
-      <p class="quick-guide"><b>LEFT CLICK / TAP</b><br>Select and move pieces.<br><br><b>DRAG</b><br>Move pieces across the board.<br><br><b>RIGHT CLICK</b><br>Show legal moves and arrows.</p>
-      <div class="separator"></div>
-      <label class="field-label" for="theme">BOARD THEME</label>
-      <select id="theme" class="select-control"></select>
-    </aside>
-
-    <section class="board-column">
-      <div class="board-heading"><b>CHESS BOARD</b><div class="board-tools"><span>STANDARD CHESS</span><button class="icon-button" id="flipBoard" title="Flip board">⟳</button></div></div>
-      <div class="match-strip">
-        <div class="match-player"><div class="match-avatar" id="playerAvatar">♘</div><div><b id="playerMatchName">Player</b><small>ELO <span id="playerMatchElo">200</span></small></div></div>
-        <span class="versus">VS</span>
-        <div class="match-player opponent"><div class="match-avatar" id="opponentAvatar">♞</div><div><b id="opponentName">Stockfish</b><small id="opponentElo">ELO ANALYSIS</small></div></div>
+  <div class="app-shell" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">♞</div>
+        <div class="brand-copy"><strong>CHESS ASSISTANT</strong><small>YOUR PERSONAL CHESS DESK</small></div>
       </div>
-      <div class="board-frame"><div class="board-wrap"><div id="board" class="chess-board" role="grid" aria-label="Chess board"></div><svg id="arrows" class="arrow-layer" viewBox="0 0 800 800" aria-hidden="true"></svg></div></div>
-      <div class="board-tip">TIP · Right-click a piece to reveal its legal destinations</div>
-    </section>
+      <div class="topbar-right">
+        <span class="mode-pill" id="modePill">ASSISTANT MODE</span>
+        <span class="clock" id="clockDisplay">05:00&nbsp; | &nbsp;05:00</span>
+        <button class="profile-button" id="profileButton"><span id="profileAvatar">♙</span><span id="profileShort">PLAYER · ELO 800</span></button>
+        <button class="icon-button install-button" id="installButton" hidden aria-label="Install app">⬇</button>
+      </div>
+    </header>
 
-    <aside class="right-panel panel">
-      <div class="panel-heading"><b>GAME STATUS</b></div>
-      <div id="status" class="status-bar">WHITE TO MOVE</div>
-      <button id="analyze" class="analyze-button">ANALYZE POSITION&nbsp; →</button>
-      <div class="control-row"><button id="newGame" class="control-button">NEW GAME</button><button id="undo" class="control-button">UNDO</button></div>
-      <div class="separator"></div>
-      <div class="insights-heading"><b id="insightsTitle">MOVE INSIGHTS</b><span id="insightsTag">STOCKFISH</span></div>
-      <div id="outputPanel" class="output-panel" aria-live="polite">Welcome to Chess Assistant.<br><br>Choose a mode on the left.<br><br>ASSISTANT<br>Explore moves and analyze positions.<br><br>PLAY VS BOT<br>Play a normal game against Stockfish.<br><br>PLAY VS GPT<br>A local chaos-style opponent.</div>
-      <section id="gptPanel" class="gpt-panel hidden">
-        <div class="gpt-character" id="gptCharacter" aria-label="ChatGPT knot logo with an angry face">
-          <div class="gpt-logo-wrap">
-            <svg viewBox="0 0 190 190" role="img" aria-label="Original mint ChatGPT knot logo with an angry expression">
-              <circle cx="95" cy="92" r="78" fill="#153d3a" stroke="#3d897e" stroke-width="3"/>
-              <g fill="none" stroke="#b8f4e8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M94 31 C119 24 141 44 131 68 C125 83 105 85 94 98 C83 111 63 108 57 91 C49 70 70 56 94 60 C120 64 137 83 130 106 C122 131 97 136 81 121 C64 105 74 84 94 78 C115 72 135 87 132 108 C129 130 108 147 87 135 C67 123 61 98 78 82 C95 66 117 66 130 84 C144 102 132 126 116 135"/>
-              </g>
-              <path d="M72 86 Q82 89 91 96 Q82 94 73 99Z M118 86 Q108 89 99 96 Q108 94 117 99Z" fill="#08211f"/>
-              <ellipse cx="82" cy="101" rx="4.2" ry="4.8" fill="#08211f"/>
-              <ellipse cx="108" cy="101" rx="4.2" ry="4.8" fill="#08211f"/>
-              <path id="gptMouth" d="M82 124 Q95 111 108 124" fill="none" stroke="#08211f" stroke-width="4.5" stroke-linecap="round"/>
-            </svg>
-            <span class="gpt-angry-emoji" aria-hidden="true">😠</span>
+    <main class="workspace">
+      <aside class="left-panel panel">
+        <div class="section-heading"><strong>GAME MODES</strong><small>CHOOSE YOUR DESK</small></div>
+        <nav class="mode-list" aria-label="Game modes">
+          <button class="mode-button active" data-mode="assistant"><span class="mode-icon">♟</span><span><b>Assistant</b><small>Analyse & explore</small></span></button>
+          <button class="mode-button" data-mode="bot"><span class="mode-icon">♜</span><span><b>Play vs Bot</b><small>Stockfish-style rival</small></span></button>
+          <button class="mode-button" data-mode="gpt"><span class="mode-icon">✧</span><span><b>Play vs GPT</b><small>Creative challenger</small></span></button>
+          <button class="mode-button" data-mode="queen"><span class="mode-icon">♛</span><span><b>Black Queen</b><small>Meet Queen Nyx</small></span></button>
+          <button class="mode-button" data-mode="coach"><span class="mode-icon">🦉</span><span><b>Coach Academy</b><small>20 guided lessons</small></span></button>
+          <button class="mode-button" data-mode="online"><span class="mode-icon">◎</span><span><b>Online</b><small>Multiplayer setup</small></span></button>
+        </nav>
+
+        <div class="divider"></div>
+        <label class="field-label" for="difficulty">OPPONENT DIFFICULTY</label>
+        <select id="difficulty" class="select-control">
+          <option value="BEGINNER">Beginner</option><option value="EASY">Easy</option><option value="MEDIUM" selected>Medium</option><option value="HARD">Hard</option><option value="EXPERT">Expert</option>
+        </select>
+        <p class="hint" id="difficultyHint">Choose a bot mode to enable difficulty.</p>
+        <label class="field-label" for="boardTheme">BOARD THEME</label>
+        <select id="boardTheme" class="select-control">
+          <option value="classic">Classic Green</option><option value="ocean">Ocean Blue</option><option value="forest">Forest</option><option value="walnut">Walnut</option><option value="midnight">Midnight</option>
+        </select>
+        <label class="field-label" for="timerSelect">GAME CLOCK</label>
+        <select id="timerSelect" class="select-control">
+          <option value="0">No timer</option><option value="180">3 minutes</option><option value="300" selected>5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option>
+        </select>
+        <button class="wide-button secondary-button" id="achievementsButton">🏆 &nbsp; ACHIEVEMENTS <span id="achievementCount">0 / 60</span></button>
+        <div class="left-footnote">LOCAL PROFILE · SAVED ON THIS DEVICE</div>
+      </aside>
+
+      <section class="board-column">
+        <section class="board-panel panel">
+          <div class="opponent-strip">
+            <div class="person-chip"><div class="person-avatar opponent-avatar" id="opponentAvatar">♜</div><div><strong id="opponentName">Analysis Desk</strong><small id="opponentMeta">Play both sides · No opponent</small></div></div>
+            <span class="turn-badge" id="turnBadge">WHITE TO MOVE</span>
           </div>
-          <strong>CHATGPT · CHAOS OPPONENT</strong>
-        </div>
-        <div class="dialogue gpt-dialogue"><small id="gptStatus">GPT · READY TO ROAST</small><p id="gptText">Make your move. I dare you.</p></div>
+          <div class="board-wrap">
+            <div class="board-coordinates left-coordinates" id="rankLabels"></div>
+            <div class="chess-board" id="chessBoard" role="group" aria-label="Chess board"></div>
+            <div class="board-coordinates bottom-coordinates" id="fileLabels"></div>
+          </div>
+          <div class="board-status"><span id="gameStatus">White to move</span><span id="moveCounter">MOVE 1</span></div>
+          <div class="board-actions">
+            <button class="action-button primary-action" id="primaryAction">NEW GAME</button>
+            <button class="action-button secondary-action" id="undoButton">↶ &nbsp; UNDO</button>
+            <button class="action-button secondary-action" id="flipButton">⇅ &nbsp; FLIP</button>
+          </div>
+        </section>
+        <section class="move-history panel">
+          <div class="section-heading inline-heading"><strong>MOVE HISTORY</strong><small id="moveSummary">NO MOVES YET</small></div>
+          <div class="move-list" id="moveList">Your moves will appear here.</div>
+        </section>
       </section>
-      <section id="coachPanel" class="coach-panel hidden">
-        <div class="rook-header">
-          <svg class="rook-svg" viewBox="0 0 176 190" role="img" aria-label="Rook, blue owl chess coach">
-            <ellipse cx="88" cy="177" rx="65" ry="8" fill="#07111d"/>
-            <path d="M48 124 L20 157 L56 149 M120 124 L154 157 L116 149" fill="#176c91" stroke="#69d9d0" stroke-width="3"/>
-            <ellipse cx="43" cy="118" rx="21" ry="40" fill="#176b91" stroke="#58c9c5" stroke-width="2"/><ellipse cx="133" cy="118" rx="21" ry="40" fill="#176b91" stroke="#58c9c5" stroke-width="2"/>
-            <path d="M36 58 Q27 17 75 50 L101 50 Q148 13 141 72 L141 126 Q138 168 88 173 Q38 168 35 126Z" fill="#1687a5" stroke="#9AEFE5" stroke-width="3"/>
-            <path d="M48 74 L42 31 L76 55 M100 55 L135 31 L128 74" fill="#155a8d" stroke="#70bce7" stroke-width="3"/>
-            <ellipse cx="65" cy="94" rx="27" ry="31" fill="#fff0d5" stroke="#e9c98e" stroke-width="2"/><ellipse cx="111" cy="94" rx="27" ry="31" fill="#fff0d5" stroke="#e9c98e" stroke-width="2"/>
-            <circle cx="66" cy="93" r="14" fill="#e7a83f" stroke="#9c632a" stroke-width="2"/><circle cx="110" cy="93" r="14" fill="#e7a83f" stroke="#9c632a" stroke-width="2"/><circle cx="66" cy="93" r="7" fill="#101a22"/><circle cx="110" cy="93" r="7" fill="#101a22"/><circle cx="61" cy="87" r="3" fill="white"/><circle cx="105" cy="87" r="3" fill="white"/>
-            <path id="rookBeak" class="rook-beak" d="M83 112 L96 112 L89 124Z" fill="#f2a93b" stroke="#a86a27" stroke-width="2"/>
-            <ellipse cx="88" cy="150" rx="33" ry="25" fill="#fff0d5" stroke="#fff" stroke-width="2"/><circle cx="88" cy="154" r="10" fill="#e6b94f"/><text x="88" y="158" font-size="11" text-anchor="middle" fill="#263a4d">♟</text>
-            <path d="M24 49 L88 24 L153 49 L88 72Z" fill="#101a2d" stroke="#a8d5eb" stroke-width="2"/><path d="M150 49 L157 75" stroke="#e9bc55" stroke-width="3"/><circle cx="157" cy="77" r="4" fill="#f2c45e"/>
-          </svg>
-          <div><h2>ROOK</h2><small>CHESS ACADEMY</small><p>Blue owl · Your personal chess tutor</p></div>
-        </div>
-        <div class="dialogue coach-dialogue"><div><b>ROOK · YOUR CHESS COACH</b><span id="coachTalkStatus">READY</span></div><p id="coachText">Welcome to the Academy! Make your first move.</p></div>
-        <div class="stage-label" id="stageLabel">STAGE 1 OF 20 · PAWN POWER</div>
-        <h3 id="coachHeading">WELCOME TO CHESS ACADEMY</h3>
-        <div class="progress-caption" id="coachProgressText">COURSE PROGRESS&nbsp;&nbsp; 0 / 20</div><div class="progress-track"><div id="coachProgress"></div></div>
-      </section>
-    </aside>
-  </main>
-  <footer>Chess Assistant · Progress and profile are saved on this device.</footer>
-</div>
 
-<dialog id="profileDialog" class="modal"><form id="profileForm"><div class="modal-heading"><span>MY PLAYER PROFILE</span><button type="button" class="modal-close" data-close="profileDialog">×</button></div><p class="modal-sub">Your rating is saved locally and updated after Bot matches.</p><label>PLAYER NAME<input id="profileName" maxlength="20" required></label><div class="elo-info">YOUR ELO <b id="profileElo">200</b><small>Changes only after PLAY VS BOT games.</small></div><label>PROFILE ICON<select id="profileAvatar"></select></label><label>CHESSBOARD THEME<select id="profileTheme"></select></label><button class="save-button" type="submit">SAVE PROFILE</button></form></dialog>
-<dialog id="achievementDialog" class="modal achievement-modal"><div class="modal-heading"><span>🏆 ACHIEVEMENTS</span><button type="button" class="modal-close" data-close="achievementDialog">×</button></div><div class="ach-summary"><b id="achievementCount">0 / 60</b><span>UNLOCKED</span><div class="progress-track"><div id="achievementProgress"></div></div></div><div id="achievementGrid" class="achievement-grid"></div></dialog>
-<dialog id="gameOverDialog" class="modal"><div class="modal-heading"><span>GAME FINISHED</span><button type="button" class="modal-close" data-close="gameOverDialog">×</button></div><div class="game-over-content"><div id="gameOverIcon">♛</div><h2 id="gameOverTitle">CHECKMATE</h2><p id="gameOverText">Game finished.</p><button id="gameOverNew" class="save-button">NEW GAME</button></div></dialog>
-<div id="toastArea" class="toast-area" aria-live="polite"></div>
-<div id="stars" class="star-layer" aria-hidden="true"></div>
-<script type="module" src="app.js"></script>
-</body></html>
+      <aside class="right-panel">
+        <section class="panel analysis-panel" id="analysisPanel">
+          <div class="section-heading"><strong id="rightTitle">ANALYSIS</strong><small id="rightTag">LOCAL ENGINE</small></div>
+          <button class="wide-button primary-button" id="analyzeButton">ANALYZE POSITION &nbsp; →</button>
+          <div class="analysis-results" id="analysisResults"><div class="empty-state">Play a move or analyse the position to see candidate moves.</div></div>
+        </section>
+        <section class="panel character-panel" id="characterPanel">
+          <div class="section-heading"><strong id="characterHeading">YOUR CHESS DESK</strong><small id="characterSubheading">READY WHEN YOU ARE</small></div>
+          <div class="character-card" id="characterCard">
+            <div class="character-art queen-art" id="queenArt" aria-label="Queen Nyx illustration">
+              <div class="queen-crown">♛</div><div class="queen-hair"></div><div class="queen-head"><span class="queen-eye left-eye"></span><span class="queen-eye right-eye"></span><span class="queen-mouth"></span></div><div class="queen-neck"></div><div class="queen-shoulders"></div><div class="queen-dress"></div>
+            </div>
+            <div class="character-bubble"><strong id="characterName">Queen Nyx</strong><p id="characterText">A worthy challenger? Let's find out. Make your move.</p></div>
+          </div>
+          <button class="wide-button secondary-button" id="characterReactButton">TALK TO NYX</button>
+          <div class="coach-progress" id="coachProgress" hidden><div class="progress-track"><div id="coachProgressFill"></div></div><small id="coachProgressText">0 / 20 stages complete</small><button class="wide-button secondary-button" id="nextLessonButton">NEXT LESSON →</button></div>
+        </section>
+        <section class="panel status-panel">
+          <div class="section-heading"><strong>DESK STATUS</strong><small>SESSION</small></div>
+          <div class="stat-row"><span>Games played</span><b id="gamesPlayed">0</b></div>
+          <div class="stat-row"><span>Wins</span><b id="gamesWon">0</b></div>
+          <div class="stat-row"><span>Coach stages</span><b id="coachStagesDone">0 / 20</b></div>
+          <div class="stat-row"><span>Move accuracy</span><b id="accuracyStat">—</b></div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="app-footer">CHESS ASSISTANT · RESPONSIVE EDITION <span>Progress is stored locally in this browser.</span></footer>
+  </div>
+
+  <dialog id="profileDialog" class="modal">
+    <form method="dialog" id="profileForm">
+      <div class="modal-heading"><div><small>PLAYER SETTINGS</small><h2>Your profile</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></div>
+      <label class="field-label" for="playerNameInput">PLAYER NAME</label><input id="playerNameInput" class="text-control" maxlength="20" value="Player">
+      <label class="field-label" for="playerAvatarInput">AVATAR</label><select id="playerAvatarInput" class="select-control"><option>♙</option><option>♘</option><option>♕</option><option>♔</option><option>🐺</option><option>🦊</option><option>🐉</option><option>🦅</option><option>🦉</option><option>👑</option></select>
+      <label class="field-label" for="playerEloInput">ELO</label><input id="playerEloInput" class="text-control" type="number" min="100" max="3000" value="800">
+      <button class="wide-button primary-button" id="saveProfileButton" value="save">SAVE PROFILE</button>
+    </form>
+  </dialog>
+
+  <dialog id="promotionDialog" class="modal small-modal">
+    <form method="dialog"><div class="modal-heading"><div><small>SPECIAL MOVE</small><h2>Promote pawn</h2></div></div><p class="modal-copy">Choose the piece your pawn becomes.</p><div class="promotion-options"><button value="q" class="promotion-choice" data-piece="q">♕<small>Queen</small></button><button value="r" class="promotion-choice" data-piece="r">♖<small>Rook</small></button><button value="b" class="promotion-choice" data-piece="b">♗<small>Bishop</small></button><button value="n" class="promotion-choice" data-piece="n">♘<small>Knight</small></button></div></form>
+  </dialog>
+
+  <dialog id="achievementsDialog" class="modal"><div class="modal-heading"><div><small>YOUR PROGRESS</small><h2>Achievements</h2></div><button class="close-button" id="closeAchievements">×</button></div><div class="achievement-list" id="achievementList"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

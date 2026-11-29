@@ -1,51 +1,37 @@
-# 🤖 Aternos 24/7 Hosting Bot
+# Chess Assistant — GitHub Pages / PWA
 
-A Minecraft bot that helps keep an Aternos server online 24/7 by automatically joining it using a Mineflayer-based bot. Perfect for SMPs or small multiplayer servers that shut down when no players are online.
+This folder is the browser-based responsive port of the Tkinter Chess Assistant. The original Python/Tkinter file cannot run directly on GitHub Pages or iOS, so the interface and game flow have been recreated in HTML, CSS and JavaScript.
 
----
+## Files to upload
+Upload the contents of this folder directly into the **root** of your GitHub repository:
 
-## ✨ Features
-*    **Auto-Connect**: Automatically joins your server.
-*    **Infinite Uptime**: Prevents AFK kicks and server shutdowns.
-*    **Smart Reconnect**: Automatically reconnects if the internet drops or server restarts.
-*    **Render-Ready**: Includes "Self-Ping" to run 24/7 for FREE on Render.com.
-*    **Plugin Support**: Compatible with Paper/Spigot/Bukkit (auto-auth included).
+- `index.html`
+- `style.css`
+- `app.js`
+- `manifest.json`
+- `sw.js`
+- `icon.svg`
+- `README.md`
 
----
+Do not upload only the ZIP. Put `index.html` directly in the repository root.
 
-## 🛠️ Requirements
-*   **GitHub Account**
-*   **Aternos Server**
-*   **Render Account** (for 24/7 hosting)
-*   **Common Sense!** 🧠        
+## Publish with GitHub Pages
+1. Open the repository and choose **Add file → Upload files**.
+2. Upload all files from this folder, then **Commit changes** to the `main` branch.
+3. Open **Settings → Pages**.
+4. Under **Build and deployment**, choose **Deploy from a branch**, `main`, and `/(root)`.
+5. Save and open the `https://USERNAME.github.io/REPOSITORY/` link when Pages reports the site is live.
 
----
+## Install on iPhone
+1. Open the published HTTPS website in Safari.
+2. Tap **Share**.
+3. Choose **Add to Home Screen**.
+4. Tap **Add**.
 
-## 🚀 Setup Guide
+## Mobile layout
+The desktop layout keeps the original three-column desk composition: modes/settings on the left, board in the centre, and analysis/character/status on the right. On smaller screens the same panels reflow into a compact mode strip, centred board and stacked cards. The board and controls scale to the available screen width.
 
-We have made setup super easy! Check out the guide below:
+## Current browser-port scope
+Included: legal chess moves (via chess.js), castling, en passant, promotion choices, click/tap and drag moves, board themes, profile, move list, local progress/achievements, difficulty-based local bot, GPT/Queen dialogue panels, and 20 coach positions.
 
-[**Detailed Google Doc Guide**](https://docs.google.com/document/d/1Fl0dRzP6O30ehp5-QcaB11IobF8I1JJhKUipzCWiCYA/edit?tab=t.0).
-
----
-
-## ⚙️ Usage
-*   **Start**: Just turn on your Aternos server. The bot will join automatically.
-*   **Status**: Visit the Render URL to see a status dashboard.
-*   **Chat**: The bot logs chat to the console.
-
----
-
-## ⚠️ Disclaimer
-This project is not affiliated with Aternos, Mojang, or Microsoft. Use at your own risk. Misuse may violate platform terms of service. This bot does not bypass Aternos queue limits; it only keeps the server active once it is online.
-
----
-
-## ❤️ Credits
-*   **Slobos (Discord: sloboscc)** — Original creator & idea. (The GOAT 🐐)
-*   **Mr.Juice (Discord: Mr.Juice3046)** — Updates, Guide, & Maintenance.
-
-**License**: MIT License
-
-
-
+Not a byte-for-byte conversion: the original Tkinter Canvas artwork, native Stockfish executable integration, exact move-evaluation pipeline, voice/audio synthesis, and live online matchmaking require separate browser or server implementations. The browser bot uses a lightweight local search so it can work on phones. The chess rules library is loaded from jsDelivr the first time the app opens, so an internet connection is required for the initial launch.
